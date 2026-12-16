@@ -1,0 +1,2058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Tranche — Milestone & Installment Tracker</title>
+  <style>
+    :root {
+      --bg: #F2F2F7;
+      --card: #FFFFFF;
+      --card-elevated: #FFFFFF;
+      --fill: #E5E5EA;
+      --fill-subtle: rgba(120, 120, 128, 0.12);
+      --text: #1C1C1E;
+      --text-secondary: #6E6E73;
+      --text-tertiary: #8E8E93;
+      --separator: rgba(60, 60, 67, 0.12);
+      --accent: #0071E3;
+      --accent-soft: rgba(0, 113, 227, 0.12);
+      --green: #28A745;
+      --green-soft: rgba(40, 167, 69, 0.14);
+      --amber: #FF9500;
+      --amber-soft: rgba(255, 149, 0, 0.14);
+      --red: #FF3B30;
+      --red-soft: rgba(255, 59, 48, 0.14);
+      --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.04), 0 0 1px rgba(0, 0, 0, 0.06);
+      --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.12);
+      --sheet-bg: rgba(255, 255, 255, 0.96);
+      --glass-nav: rgba(242, 242, 247, 0.82);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --radius-pill: 999px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #000000;
+      --card: #1C1C1E;
+      --card-elevated: #2C2C2E;
+      --fill: #2C2C2E;
+      --fill-subtle: rgba(120, 120, 128, 0.24);
+      --text: #F5F5F7;
+      --text-secondary: #98989D;
+      --text-tertiary: #636366;
+      --separator: rgba(255, 255, 255, 0.12);
+      --accent: #0A84FF;
+      --accent-soft: rgba(10, 132, 255, 0.18);
+      --green: #30D158;
+      --green-soft: rgba(48, 209, 88, 0.18);
+      --amber: #FF9F0A;
+      --amber-soft: rgba(255, 159, 10, 0.18);
+      --red: #FF453A;
+      --red-soft: rgba(255, 69, 58, 0.18);
+      --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
+      --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.65);
+      --sheet-bg: rgba(28, 28, 30, 0.97);
+      --glass-nav: rgba(0, 0, 0, 0.78);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app-shell {
+      max-width: 680px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding: 16px 16px 110px;
+    }
+
+    /* Top Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-top: env(safe-area-inset-top);
+    }
+
+    .goal-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--separator);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+
+    .goal-pill:active {
+      transform: scale(0.97);
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--separator);
+      background: var(--card);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .page-title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    h1.page-title {
+      margin: 0;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .countdown-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+    }
+
+    /* Cards & Sections */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--separator);
+      margin-bottom: 14px;
+    }
+
+    .card-compact {
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 20px 0 10px;
+      padding: 0 2px;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 8px;
+    }
+
+    .link-btn:hover {
+      background: var(--accent-soft);
+    }
+
+    /* Hero Summary */
+    .hero-eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .hero-amount-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .hero-main-num {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .hero-cap-text {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: var(--fill);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .progress-track.sm {
+      height: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .progress-fill.green { background: var(--green); }
+    .progress-fill.amber { background: var(--amber); }
+    .progress-fill.red { background: var(--red); }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--separator);
+    }
+
+    .metric-box {
+      background: var(--fill-subtle);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    .metric-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+
+    .metric-val {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .cashflow-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .cashflow-banner.ok {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .cashflow-banner.warn {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .cashflow-banner.danger {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    /* List Rows */
+    .row-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--separator);
+      cursor: pointer;
+    }
+
+    .row-item:last-child {
+      border-bottom: none;
+      padding-bottom: 2px;
+    }
+
+    .row-item:first-child {
+      padding-top: 2px;
+    }
+
+    .row-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .badge-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      flex-shrink: 0;
+      background: var(--fill-subtle);
+    }
+
+    .row-title {
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .row-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .row-amount {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      margin-top: 3px;
+    }
+
+    .pill.paid { background: var(--green-soft); color: var(--green); }
+    .pill.partial { background: var(--amber-soft); color: var(--amber); }
+    .pill.unpaid { background: var(--fill-subtle); color: var(--text-secondary); }
+    .pill.overdue { background: var(--red-soft); color: var(--red); }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.14s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .btn-secondary {
+      background: var(--fill);
+      color: var(--text);
+    }
+
+    .btn-success {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .btn-danger {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    /* Floating Primary Action Button */
+    .fab-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 78px;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 20;
+      padding: 0 16px;
+    }
+
+    .fab-btn {
+      pointer-events: auto;
+      background: var(--accent);
+      color: #FFFFFF;
+      border: none;
+      border-radius: var(--radius-pill);
+      padding: 13px 22px;
+      font-size: 15px;
+      font-weight: 600;
+      box-shadow: var(--shadow-float);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .fab-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Bottom Tab Bar */
+    .tab-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--glass-nav);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--separator);
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+      z-index: 30;
+    }
+
+    .tab-bar-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .tab-icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    /* Detail View Header */
+    .detail-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    /* Bottom Sheet Modal */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 60;
+      padding: 12px;
+    }
+
+    .sheet-backdrop.open {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 640px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--sheet-bg);
+      border-radius: 24px;
+      padding: 14px 20px calc(22px + env(safe-area-inset-bottom));
+      box-shadow: var(--shadow-float);
+      border: 1px solid var(--separator);
+      animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes sheetUp {
+      from { transform: translateY(28px); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-handle {
+      width: 38px;
+      height: 5px;
+      border-radius: 99px;
+      background: var(--fill);
+      margin: 0 auto 14px;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .sheet-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-row-inline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--fill-subtle);
+      border: 1px solid var(--separator);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 15px;
+      font-family: var(--font-sans);
+      outline: none;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+      background: var(--card);
+    }
+
+    .tranche-builder-box {
+      background: var(--fill-subtle);
+      border: 1px solid var(--separator);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-top: 8px;
+    }
+
+    .tranche-row {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1.15fr auto;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .tranche-row .input {
+      padding: 8px 9px;
+      font-size: 13px;
+    }
+
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .chip-btn {
+      background: var(--card);
+      border: 1px solid var(--separator);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 90;
+      opacity: 0;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      box-shadow: var(--shadow-float);
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .breakdown-row {
+      margin-bottom: 14px;
+    }
+
+    .breakdown-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .breakdown-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    @media (max-width: 480px) {
+      .tranche-row {
+        grid-template-columns: 1fr 1fr;
+      }
+      .tranche-row .tranche-label-input {
+        grid-column: 1 / -1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <button class="goal-pill" onclick="openGoalSwitcher()" title="Switch or create goal">
+        <span id="activeGoalEmoji">💍</span>
+        <span id="activeGoalName">Wedding 2027</span>
+        <span style="opacity:0.55;">▾</span>
+      </button>
+
+      <div class="header-actions">
+        <button class="icon-btn" onclick="openGoalSettings()" title="Goal & Budget Settings">⚙️</button>
+        <button class="icon-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Light/Dark Mode">🌙</button>
+      </div>
+    </header>
+
+    <!-- Dynamic View Container -->
+    <main id="viewContainer"></main>
+  </div>
+
+  <!-- Floating Action Button -->
+  <div class="fab-wrap" id="fabWrap">
+    <button class="fab-btn" onclick="openItemModal()">
+      <span>＋</span>
+      <span>Add Expense / Tranche</span>
+    </button>
+  </div>
+
+  <!-- Bottom Tab Navigation -->
+  <nav class="tab-bar">
+    <div class="tab-bar-inner">
+      <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview')">
+        <span class="tab-icon">◔</span>
+        <span>Overview</span>
+      </button>
+      <button class="tab-btn" data-tab="ledger" onclick="switchTab('ledger')">
+        <span class="tab-icon">☰</span>
+        <span>Categories</span>
+      </button>
+      <button class="tab-btn" data-tab="insights" onclick="switchTab('insights')">
+        <span class="tab-icon">▤</span>
+        <span>Insights & Data</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal / Bottom Sheet -->
+  <div id="sheetBackdrop" class="sheet-backdrop" onclick="handleBackdropClick(event)">
+    <div id="sheetContent" class="sheet"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "tranche_app_v1";
+
+    const DEFAULT_STATE = {
+      theme: "light",
+      activeGoalId: "goal-wedding",
+      goals: [
+        {
+          id: "goal-wedding",
+          name: "Wedding 2027",
+          emoji: "💍",
+          currency: "MYR",
+          targetBudget: 90000,
+          savingsBalance: 38000,
+          targetDate: "2027-11-20",
+          categories: [
+            { id: "cat-venue", name: "Venue & Catering", emoji: "🏛️" },
+            { id: "cat-attire", name: "Attire & Styling", emoji: "👗" },
+            { id: "cat-media", name: "Photo & Video", emoji: "📷" }
+          ],
+          items: [
+            {
+              id: "item-hall",
+              categoryId: "cat-venue",
+              name: "Grand Ballroom Hall A",
+              vendorNote: "Includes banquet setup & PA system",
+              contractAmount: 40000,
+              payments: [
+                { id: "p-1", label: "Booking Deposit (10%)", amount: 4000, dueDate: "2026-01-12", paidDate: "2026-01-12", status: "paid", ref: "Maybank IBFT" },
+                { id: "p-2", label: "2nd Tranche (40%)", amount: 16000, dueDate: "2026-06-15", paidDate: "2026-06-14", status: "paid", ref: "Transfer #8821" },
+                { id: "p-3", label: "Final Balance (50%)", amount: 20000, dueDate: getFutureDate(18), paidDate: "", status: "due", ref: "" }
+              ]
+            },
+            {
+              id: "item-bridal",
+              categoryId: "cat-attire",
+              name: "Bespoke Nikah & Reception Attire",
+              vendorNote: "2 outfits + MUA session",
+              contractAmount: 8500,
+              payments: [
+                { id: "p-4", label: "50% Deposit", amount: 4250, dueDate: "2026-03-01", paidDate: "2026-03-01", status: "paid", ref: "DuitNow" },
+                { id: "p-5", label: "Fitting & Final Settlement", amount: 4250, dueDate: getFutureDate(45), paidDate: "", status: "due", ref: "" }
+              ]
+            },
+            {
+              id: "item-photo",
+              categoryId: "cat-media",
+              name: "Photo & Cinema Crew",
+              vendorNote: "Full day coverage + highlight film",
+              contractAmount: 5500,
+              payments: [
+                { id: "p-6", label: "Full Package Paid", amount: 5500, dueDate: "2026-04-10", paidDate: "2026-04-10", status: "paid", ref: "Receipt #019" }
+              ]
+            }
+          ]
+        },
+        {
+          id: "goal-reno",
+          name: "Home Renovation",
+          emoji: "🏡",
+          currency: "MYR",
+          targetBudget: 55000,
+          savingsBalance: 22000,
+          targetDate: "2027-06-30",
+          categories: [
+            { id: "cat-kitchen", name: "Kitchen & Cabinets", emoji: "🍳" },
+            { id: "cat-floor", name: "Tiling & Electrical", emoji: "⚡" }
+          ],
+          items: [
+            {
+              id: "item-cab",
+              categoryId: "cat-kitchen",
+              name: "Quartz Top & Built-In Cabinets",
+              vendorNote: "Dry & wet kitchen",
+              contractAmount: 24000,
+              payments: [
+                { id: "p-r1", label: "Measurement & Deposit", amount: 7200, dueDate: "2026-05-01", paidDate: "2026-05-01", status: "paid", ref: "Bank Transfer" },
+                { id: "p-r2", label: "Material Delivery", amount: 9600, dueDate: getFutureDate(12), paidDate: "", status: "due", ref: "" },
+                { id: "p-r3", label: "Handover Balance", amount: 7200, dueDate: "2027-05-20", paidDate: "", status: "due", ref: "" }
+              ]
+            }
+          ]
+        }
+      ]
+    };
+
+    let state = loadState();
+    let currentTab = "overview";
+    let selectedCategoryId = null;
+    let selectedItemId = null;
+
+    function getFutureDate(daysFromNow) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysFromNow);
+      return d.toISOString().split("T")[0];
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      document.getElementById("themeToggleBtn").textContent = state.theme === "dark" ? "☀️" : "🌙";
+      const meta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+      if (meta) meta.setAttribute("content", state.theme === "dark" ? "black-translucent" : "default");
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      saveState();
+      applyTheme();
+    }
+
+    function getActiveGoal() {
+      return state.goals.find(g => g.id === state.activeGoalId) || state.goals[0];
+    }
+
+    function formatMoney(amount, currency = "MYR") {
+      const symbolMap = { MYR: "RM", USD: "$", SGD: "S$", EUR: "€", GBP: "£", IDR: "Rp" };
+      const sym = symbolMap[currency] || currency + " ";
+      const num = Number(amount || 0);
+      return `${sym} ${num.toLocaleString("en-US", { minimumFractionDigits: num % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function getItemPaid(item) {
+      return (item.payments || [])
+        .filter(p => p.status === "paid")
+        .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+    }
+
+    function getItemScheduledTotal(item) {
+      return (item.payments || []).reduce((sum, p) => sum + Number(p.amount || 0), 0);
+    }
+
+    function getItemStatus(item) {
+      const paid = getItemPaid(item);
+      const total = Number(item.contractAmount || 0);
+      const hasOverdue = (item.payments || []).some(p => p.status !== "paid" && p.dueDate && isPastDate(p.dueDate));
+      if (total > 0 && paid >= total) return { key: "paid", label: "Paid in Full" };
+      if (hasOverdue) return { key: "overdue", label: "Overdue" };
+      if (paid > 0) return { key: "partial", label: `${Math.min(100, Math.round((paid / (total || 1)) * 100))}% Paid` };
+      return { key: "unpaid", label: "Unpaid" };
+    }
+
+    function isPastDate(dateStr) {
+      if (!dateStr) return false;
+      const today = new Date().toISOString().split("T")[0];
+      return dateStr < today;
+    }
+
+    function daysUntil(dateStr) {
+      if (!dateStr) return null;
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr + "T00:00:00");
+      return Math.round((target - now) / (1000 * 60 * 60 * 24));
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      selectedCategoryId = null;
+      selectedItemId = null;
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      render();
+    }
+
+    function render() {
+      const goal = getActiveGoal();
+      document.getElementById("activeGoalEmoji").textContent = goal.emoji || "🎯";
+      document.getElementById("activeGoalName").textContent = goal.name;
+
+      const fabWrap = document.getElementById("fabWrap");
+      fabWrap.style.display = selectedItemId ? "none" : "flex";
+
+      if (selectedItemId) {
+        renderItemDetail(goal, selectedItemId);
+        return;
+      }
+
+      if (currentTab === "overview") {
+        renderOverview(goal);
+      } else if (currentTab === "ledger") {
+        renderLedger(goal);
+      } else if (currentTab === "insights") {
+        renderInsights(goal);
+      }
+    }
+
+    function computeGoalStats(goal) {
+      const totalCommitted = goal.items.reduce((s, it) => s + Number(it.contractAmount || 0), 0);
+      const totalPaid = goal.items.reduce((s, it) => s + getItemPaid(it), 0);
+      const remainingBalance = Math.max(0, totalCommitted - totalPaid);
+      const cap = Number(goal.targetBudget || 0);
+      const capPct = cap > 0 ? Math.min(100, Math.round((totalCommitted / cap) * 100)) : 0;
+      const paidPct = totalCommitted > 0 ? Math.min(100, Math.round((totalPaid / totalCommitted) * 100)) : 0;
+
+      const upcoming = [];
+      goal.items.forEach(item => {
+        const cat = goal.categories.find(c => c.id === item.categoryId);
+        (item.payments || []).forEach(p => {
+          if (p.status !== "paid") {
+            const d = daysUntil(p.dueDate);
+            upcoming.push({
+              ...p,
+              itemId: item.id,
+              itemName: item.name,
+              categoryName: cat ? cat.name : "General",
+              categoryEmoji: cat ? cat.emoji : "📌",
+              daysLeft: d
+            });
+          }
+        });
+      });
+
+      upcoming.sort((a, b) => {
+        if (a.daysLeft === null && b.daysLeft === null) return 0;
+        if (a.daysLeft === null) return 1;
+        if (b.daysLeft === null) return -1;
+        return a.daysLeft - b.daysLeft;
+      });
+
+      const next30Total = upcoming
+        .filter(u => u.daysLeft !== null && u.daysLeft <= 30)
+        .reduce((s, u) => s + Number(u.amount || 0), 0);
+
+      const savings = Number(goal.savingsBalance || 0);
+      const cashDelta = savings - next30Total;
+
+      return {
+        totalCommitted,
+        totalPaid,
+        remainingBalance,
+        cap,
+        capPct,
+        paidPct,
+        upcoming,
+        next30Total,
+        savings,
+        cashDelta
+      };
+    }
+
+    function renderOverview(goal) {
+      const st = computeGoalStats(goal);
+      const daysToGoal = daysUntil(goal.targetDate);
+      const countdownText = daysToGoal === null
+        ? "No target date"
+        : daysToGoal > 0
+          ? `${daysToGoal} days left`
+          : daysToGoal === 0
+            ? "Target day!"
+            : `${Math.abs(daysToGoal)}d past date`;
+
+      let cashBannerHtml = "";
+      if (st.next30Total > 0) {
+        if (st.cashDelta >= 0) {
+          cashBannerHtml = `<div class="cashflow-banner ok">
+            <span>✓ Savings cover next 30d dues (${formatMoney(st.next30Total, goal.currency)})</span>
+            <span class="tabular">+${formatMoney(st.cashDelta, goal.currency)}</span>
+          </div>`;
+        } else {
+          cashBannerHtml = `<div class="cashflow-banner danger">
+            <span>⚠ Upcoming 30d dues (${formatMoney(st.next30Total, goal.currency)}) exceed savings</span>
+            <span class="tabular">-${formatMoney(Math.abs(st.cashDelta), goal.currency)}</span>
+          </div>`;
+        }
+      } else {
+        cashBannerHtml = `<div class="cashflow-banner ok">
+          <span>✓ No scheduled payments due within 30 days</span>
+          <span class="tabular">Savings: ${formatMoney(st.savings, goal.currency)}</span>
+        </div>`;
+      }
+
+      const upcomingRows = st.upcoming.slice(0, 4).map(u => {
+        const isOver = u.daysLeft !== null && u.daysLeft < 0;
+        const dueLabel = u.daysLeft === null
+          ? "No due date"
+          : isOver
+            ? `${Math.abs(u.daysLeft)}d overdue`
+            : u.daysLeft === 0
+              ? "Due today"
+              : `In ${u.daysLeft}d`;
+
+        return `<div class="row-item" onclick="openItemDetail('${u.itemId}')">
+          <div class="row-left">
+            <div class="badge-icon">${u.categoryEmoji}</div>
+            <div style="min-width:0;">
+              <div class="row-title">${escapeHtml(u.itemName)} • ${escapeHtml(u.label)}</div>
+              <div class="row-sub">${escapeHtml(u.categoryName)} • ${dueLabel}</div>
+            </div>
+          </div>
+          <div class="row-right">
+            <div class="row-amount tabular">${formatMoney(u.amount, goal.currency)}</div>
+            <span class="pill ${isOver ? "overdue" : "partial"}" onclick="event.stopPropagation(); markPaymentPaid('${u.itemId}', '${u.id}')">Mark Paid</span>
+          </div>
+        </div>`;
+      }).join("");
+
+      const catRows = goal.categories.map(cat => {
+        const catItems = goal.items.filter(i => i.categoryId === cat.id);
+        const committed = catItems.reduce((s, i) => s + Number(i.contractAmount || 0), 0);
+        const paid = catItems.reduce((s, i) => s + getItemPaid(i), 0);
+        const pct = committed > 0 ? Math.min(100, Math.round((paid / committed) * 100)) : 0;
+
+        return `<div class="row-item" onclick="jumpToCategory('${cat.id}')">
+          <div class="row-left">
+            <div class="badge-icon">${cat.emoji || "📁"}</div>
+            <div style="min-width:0; flex:1;">
+              <div class="row-title">${escapeHtml(cat.name)}</div>
+              <div class="row-sub tabular">${catItems.length} item(s) • ${formatMoney(paid, goal.currency)} paid (${pct}%)</div>
+              <div class="progress-track sm" style="margin-top:6px; max-width:220px;">
+                <div class="progress-fill green" style="width:${pct}%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="row-right">
+            <div class="row-amount tabular">${formatMoney(committed, goal.currency)}</div>
+            <div class="row-sub">committed</div>
+          </div>
+        </div>`;
+      }).join("");
+
+      document.getElementById("viewContainer").innerHTML = `
+        <div class="page-title-row">
+          <h1 class="page-title">Overview</h1>
+          <span class="countdown-badge tabular">${countdownText}</span>
+        </div>
+
+        <div class="card">
+          <div class="hero-eyebrow">Total Committed Expenses</div>
+          <div class="hero-amount-row">
+            <div class="hero-main-num tabular">${formatMoney(st.totalCommitted, goal.currency)}</div>
+            <div class="hero-cap-text tabular">${st.cap > 0 ? `of ${formatMoney(st.cap, goal.currency)} budget (${st.capPct}%)` : "No budget cap set"}</div>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill ${st.cap > 0 && st.totalCommitted > st.cap ? "red" : ""}" style="width:${st.cap > 0 ? st.capPct : st.paidPct}%"></div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-title">Paid Out (${st.paidPct}%)</div>
+              <div class="metric-val tabular" style="color:var(--green)">${formatMoney(st.totalPaid, goal.currency)}</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-title">Remaining Due</div>
+              <div class="metric-val tabular">${formatMoney(st.remainingBalance, goal.currency)}</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-title">Savings Pool</div>
+              <div class="metric-val tabular" style="color:var(--accent)">${formatMoney(st.savings, goal.currency)}</div>
+            </div>
+          </div>
+          ${cashBannerHtml}
+        </div>
+
+        <div class="section-header">
+          <span class="section-label">Upcoming Payments</span>
+          <button class="link-btn" onclick="switchTab('ledger')">View All →</button>
+        </div>
+        <div class="card card-compact">
+          ${upcomingRows || `<div class="empty-state">All scheduled tranches are paid or none added yet.</div>`}
+        </div>
+
+        <div class="section-header">
+          <span class="section-label">Custom Categories</span>
+          <button class="link-btn" onclick="openCategoryModal()">+ Category</button>
+        </div>
+        <div class="card card-compact">
+          ${catRows || `<div class="empty-state">Create your first category to start tracking.</div>`}
+        </div>
+      `;
+    }
+
+    function jumpToCategory(catId) {
+      selectedCategoryId = catId;
+      currentTab = "ledger";
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === "ledger");
+      });
+      render();
+    }
+
+    function renderLedger(goal) {
+      const filterCat = selectedCategoryId;
+
+      const filterChips = [
+        `<button class="chip-btn" style="${!filterCat ? "background:var(--accent);color:#fff;border-color:var(--accent);" : ""}" onclick="selectedCategoryId=null;render();">All (${goal.items.length})</button>`,
+        ...goal.categories.map(c => {
+          const active = filterCat === c.id;
+          const count = goal.items.filter(i => i.categoryId === c.id).length;
+          return `<button class="chip-btn" style="${active ? "background:var(--accent);color:#fff;border-color:var(--accent);" : ""}" onclick="selectedCategoryId='${c.id}';render();">${c.emoji} ${escapeHtml(c.name)} (${count})</button>`;
+        })
+      ].join("");
+
+      const filteredItems = filterCat
+        ? goal.items.filter(i => i.categoryId === filterCat)
+        : goal.items;
+
+      const itemCards = filteredItems.map(item => {
+        const cat = goal.categories.find(c => c.id === item.categoryId);
+        const paid = getItemPaid(item);
+        const total = Number(item.contractAmount || 0);
+        const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
+        const status = getItemStatus(item);
+        const tranchesCount = (item.payments || []).length;
+
+        return `<div class="card card-compact" style="cursor:pointer;" onclick="openItemDetail('${item.id}')">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+            <div style="display:flex;gap:11px;align-items:center;min-width:0;">
+              <div class="badge-icon">${cat ? cat.emoji : "📌"}</div>
+              <div style="min-width:0;">
+                <div class="row-title">${escapeHtml(item.name)}</div>
+                <div class="row-sub">${cat ? escapeHtml(cat.name) : "Uncategorized"} • ${tranchesCount} tranche(s)</div>
+              </div>
+            </div>
+            <div style="text-align:right;flex-shrink:0;">
+              <div class="row-amount tabular">${formatMoney(total, goal.currency)}</div>
+              <span class="pill ${status.key}">${status.label}</span>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);margin-bottom:5px;" class="tabular">
+              <span>Paid: ${formatMoney(paid, goal.currency)}</span>
+              <span>Balance: ${formatMoney(Math.max(0, total - paid), goal.currency)}</span>
+            </div>
+            <div class="progress-track sm">
+              <div class="progress-fill ${status.key === "paid" ? "green" : status.key === "overdue" ? "red" : ""}" style="width:${pct}%"></div>
+            </div>
+          </div>
+        </div>`;
+      }).join("");
+
+      document.getElementById("viewContainer").innerHTML = `
+        <div class="page-title-row">
+          <h1 class="page-title">Categories & Ledger</h1>
+          <button class="btn btn-secondary btn-sm" onclick="openCategoryModal()">+ New Category</button>
+        </div>
+
+        <div class="preset-chips" style="margin-bottom:14px;">
+          ${filterChips}
+        </div>
+
+        ${itemCards || `<div class="card empty-state">No expenses/vendors in this view yet.<br/>Tap <b>+ Add Expense / Tranche</b> below to add one.</div>`}
+      `;
+    }
+
+    function openItemDetail(itemId) {
+      selectedItemId = itemId;
+      render();
+    }
+
+    function renderItemDetail(goal, itemId) {
+      const item = goal.items.find(i => i.id === itemId);
+      if (!item) {
+        selectedItemId = null;
+        render();
+        return;
+      }
+
+      const cat = goal.categories.find(c => c.id === item.categoryId);
+      const paid = getItemPaid(item);
+      const total = Number(item.contractAmount || 0);
+      const remaining = Math.max(0, total - paid);
+      const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
+      const status = getItemStatus(item);
+      const scheduledSum = getItemScheduledTotal(item);
+
+      const paymentRows = (item.payments || []).map(p => {
+        const isPaid = p.status === "paid";
+        const isOver = !isPaid && p.dueDate && isPastDate(p.dueDate);
+        return `<div class="row-item" style="cursor:default;">
+          <div class="row-left">
+            <div class="badge-icon" style="background:${isPaid ? "var(--green-soft)" : isOver ? "var(--red-soft)" : "var(--amber-soft)"}">${isPaid ? "✓" : isOver ? "!" : "⏳"}</div>
+            <div>
+              <div class="row-title">${escapeHtml(p.label || "Payment Tranche")}</div>
+              <div class="row-sub">
+                ${isPaid
+                  ? `Paid ${p.paidDate || ""}${p.ref ? " • " + escapeHtml(p.ref) : ""}`
+                  : `Due ${p.dueDate || "TBD"}${isOver ? " • Overdue" : ""}`}
+              </div>
+            </div>
+          </div>
+          <div class="row-right" style="display:flex;align-items:center;gap:8px;">
+            <div>
+              <div class="row-amount tabular">${formatMoney(p.amount, goal.currency)}</div>
+              <span class="pill ${isPaid ? "paid" : isOver ? "overdue" : "partial"}">${isPaid ? "Paid" : isOver ? "Overdue" : "Scheduled"}</span>
+            </div>
+            ${!isPaid ? `<button class="btn btn-success btn-sm" onclick="markPaymentPaid('${item.id}', '${p.id}')">Pay</button>` : ""}
+            <button class="btn btn-danger btn-sm" onclick="deletePayment('${item.id}', '${p.id}')" title="Delete payment">✕</button>
+          </div>
+        </div>`;
+      }).join("");
+
+      document.getElementById("viewContainer").innerHTML = `
+        <div class="detail-nav">
+          <button class="link-btn" onclick="selectedItemId=null;render();">← Back</button>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="openItemModal('${item.id}')">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteItem('${item.id}')">Delete</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+            <div>
+              <div style="font-size:12px;color:var(--text-secondary);font-weight:600;">${cat ? cat.emoji + " " + escapeHtml(cat.name) : "Item"}</div>
+              <h1 class="page-title" style="font-size:24px;margin-top:2px;">${escapeHtml(item.name)}</h1>
+              ${item.vendorNote ? `<div class="row-sub" style="margin-top:4px;">${escapeHtml(item.vendorNote)}</div>` : ""}
+            </div>
+            <span class="pill ${status.key}">${status.label}</span>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-title">Contract Total</div>
+              <div class="metric-val tabular">${formatMoney(total, goal.currency)}</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-title">Paid (${pct}%)</div>
+              <div class="metric-val tabular" style="color:var(--green)">${formatMoney(paid, goal.currency)}</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-title">Balance Left</div>
+              <div class="metric-val tabular">${formatMoney(remaining, goal.currency)}</div>
+            </div>
+          </div>
+
+          <div class="progress-track" style="margin-top:14px;">
+            <div class="progress-fill green" style="width:${pct}%"></div>
+          </div>
+          ${scheduledSum !== total ? `<div class="row-sub tabular" style="margin-top:8px;">Note: Tranche rows total ${formatMoney(scheduledSum, goal.currency)} vs contract ${formatMoney(total, goal.currency)}.</div>` : ""}
+        </div>
+
+        <div class="section-header">
+          <span class="section-label">Payment Schedule & Logs</span>
+          <button class="btn btn-primary btn-sm" onclick="openAddPaymentModal('${item.id}')">+ Log Payment / Tranche</button>
+        </div>
+
+        <div class="card card-compact">
+          ${paymentRows || `<div class="empty-state">No payments logged yet. Tap <b>+ Log Payment / Tranche</b> to record a deposit or installment.</div>`}
+        </div>
+      `;
+    }
+
+    function markPaymentPaid(itemId, paymentId) {
+      const goal = getActiveGoal();
+      const item = goal.items.find(i => i.id === itemId);
+      if (!item) return;
+      const p = item.payments.find(x => x.id === paymentId);
+      if (!p) return;
+      p.status = "paid";
+      p.paidDate = new Date().toISOString().split("T")[0];
+      saveState();
+      showToast(`Marked "${p.label}" as paid`);
+      render();
+    }
+
+    function deletePayment(itemId, paymentId) {
+      const goal = getActiveGoal();
+      const item = goal.items.find(i => i.id === itemId);
+      if (!item) return;
+      item.payments = item.payments.filter(x => x.id !== paymentId);
+      saveState();
+      showToast("Payment removed");
+      render();
+    }
+
+    function deleteItem(itemId) {
+      const goal = getActiveGoal();
+      goal.items = goal.items.filter(i => i.id !== itemId);
+      selectedItemId = null;
+      saveState();
+      showToast("Expense item deleted");
+      render();
+    }
+
+    function renderInsights(goal) {
+      const st = computeGoalStats(goal);
+      const breakdownHtml = goal.categories.map(cat => {
+        const sum = goal.items
+          .filter(i => i.categoryId === cat.id)
+          .reduce((s, i) => s + Number(i.contractAmount || 0), 0);
+        const share = st.totalCommitted > 0 ? Math.round((sum / st.totalCommitted) * 100) : 0;
+
+        return `<div class="breakdown-row">
+          <div class="breakdown-top tabular">
+            <span>${cat.emoji} ${escapeHtml(cat.name)} (${share}%)</span>
+            <span>${formatMoney(sum, goal.currency)}</span>
+          </div>
+          <div class="progress-track sm">
+            <div class="progress-fill" style="width:${share}%"></div>
+          </div>
+        </div>`;
+      }).join("");
+
+      document.getElementById("viewContainer").innerHTML = `
+        <div class="page-title-row">
+          <h1 class="page-title">Insights & Data</h1>
+        </div>
+
+        <div class="card">
+          <div class="hero-eyebrow" style="margin-bottom:12px;">Category Allocation</div>
+          ${breakdownHtml || `<div class="empty-state">No category data yet.</div>`}
+        </div>
+
+        <div class="card">
+          <div class="hero-eyebrow" style="margin-bottom:10px;">Share & Export</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <button class="btn btn-secondary" onclick="copySummaryText()">📋 Copy Summary</button>
+            <button class="btn btn-secondary" onclick="exportCSV()">📊 Export CSV</button>
+            <button class="btn btn-secondary" onclick="exportJSON()">💾 Backup JSON</button>
+            <button class="btn btn-secondary" onclick="triggerImportJSON()">📥 Restore JSON</button>
+          </div>
+          <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" onchange="handleImportJSON(event)" />
+        </div>
+
+        <div class="card">
+          <div class="hero-eyebrow" style="margin-bottom:10px;">Demo & Reset</div>
+          <p class="row-sub" style="margin-top:0;margin-bottom:12px;">Test with sample wedding & renovation data or wipe local storage to start fresh.</p>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-secondary" onclick="loadSampleData()">↻ Load Sample Data</button>
+            <button class="btn btn-danger" onclick="resetAllData()">Reset All</button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* Modals / Bottom Sheets */
+    function openSheet(html) {
+      document.getElementById("sheetContent").innerHTML = `<div class="sheet-handle"></div>` + html;
+      document.getElementById("sheetBackdrop").classList.add("open");
+    }
+
+    function closeSheet() {
+      document.getElementById("sheetBackdrop").classList.remove("open");
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target.id === "sheetBackdrop") closeSheet();
+    }
+
+    function openGoalSwitcher() {
+      const goal = getActiveGoal();
+      const list = state.goals.map(g => {
+        const active = g.id === goal.id;
+        return `<div class="row-item" onclick="selectGoal('${g.id}')">
+          <div class="row-left">
+            <div class="badge-icon">${g.emoji || "🎯"}</div>
+            <div>
+              <div class="row-title">${escapeHtml(g.name)}</div>
+              <div class="row-sub">${g.items.length} items • ${g.currency}</div>
+            </div>
+          </div>
+          <span style="color:var(--accent);font-weight:700;">${active ? "Active ✓" : ""}</span>
+        </div>`;
+      }).join("");
+
+      openSheet(`
+        <div class="sheet-header">
+          <h3 class="sheet-title">Switch Goal</h3>
+          <button class="link-btn" onclick="closeSheet()">Done</button>
+        </div>
+        <div class="card card-compact" style="margin-bottom:14px;">${list}</div>
+        <button class="btn btn-primary btn-block" onclick="openCreateGoalModal()">+ Create New Goal</button>
+      `);
+    }
+
+    function selectGoal(id) {
+      state.activeGoalId = id;
+      selectedCategoryId = null;
+      selectedItemId = null;
+      saveState();
+      closeSheet();
+      render();
+      showToast("Switched goal");
+    }
+
+    function openCreateGoalModal() {
+      openSheet(`
+        <div class="sheet-header">
+          <h3 class="sheet-title">New Goal</h3>
+          <button class="link-btn" onclick="closeSheet()">Cancel</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Goal Name</label>
+          <input id="newGoalName" class="input" placeholder="e.g., Japan Trip 2027, Car Upgrade" />
+        </div>
+        <div style="display:grid;grid-template-columns:80px 1fr;gap:10px;" class="form-group">
+          <div>
+            <label class="form-label">Icon</label>
+            <input id="newGoalEmoji" class="input" value="✈️" />
+          </div>
+          <div>
+            <label class="form-label">Currency</label>
+            <select id="newGoalCurrency" class="select">
+              <option value="MYR">MYR (RM)</option>
+              <option value="SGD">SGD (S$)</option>
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="IDR">IDR (Rp)</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;" class="form-group">
+          <div>
+            <label class="form-label">Target Budget Cap</label>
+            <input id="newGoalBudget" type="number" class="input" placeholder="25000" />
+          </div>
+          <div>
+            <label class="form-label">Initial Savings</label>
+            <input id="newGoalSavings" type="number" class="input" placeholder="5000" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Target Date (Optional)</label>
+          <input id="newGoalDate" type="date" class="input" />
+        </div>
+        <button class="btn btn-primary btn-block" onclick="saveNewGoal()">Create Goal</button>
+      `);
+    }
+
+    function saveNewGoal() {
+      const name = document.getElementById("newGoalName").value.trim();
+      if (!name) return showToast("Please enter a goal name");
+      const newGoal = {
+        id: "goal-" + Date.now(),
+        name,
+        emoji: document.getElementById("newGoalEmoji").value.trim() || "🎯",
+        currency: document.getElementById("newGoalCurrency").value,
+        targetBudget: Number(document.getElementById("newGoalBudget").value || 0),
+        savingsBalance: Number(document.getElementById("newGoalSavings").value || 0),
+        targetDate: document.getElementById("newGoalDate").value || "",
+        categories: [
+          { id: "cat-" + Date.now() + "-1", name: "Main Expenses", emoji: "💳" },
+          { id: "cat-" + Date.now() + "-2", name: "Misc & Buffer", emoji: "📦" }
+        ],
+        items: []
+      };
+      state.goals.push(newGoal);
+      state.activeGoalId = newGoal.id;
+      saveState();
+      closeSheet();
+      render();
+      showToast("New goal created");
+    }
+
+    function openGoalSettings() {
+      const goal = getActiveGoal();
+      openSheet(`
+        <div class="sheet-header">
+          <h3 class="sheet-title">Goal Settings</h3>
+          <button class="link-btn" onclick="closeSheet()">Close</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Goal Title</label>
+          <input id="editGoalName" class="input" value="${escapeAttr(goal.name)}" />
+        </div>
+        <div style="display:grid;grid-template-columns:80px 1fr;gap:10px;" class="form-group">
+          <div>
+            <label class="form-label">Icon</label>
+            <input id="editGoalEmoji" class="input" value="${escapeAttr(goal.emoji || "🎯")}" />
+          </div>
+          <div>
+            <label class="form-label">Currency</label>
+            <select id="editGoalCurrency" class="select">
+              ${["MYR","SGD","USD","EUR","GBP","IDR"].map(c => `<option value="${c}" ${goal.currency === c ? "selected" : ""}>${c}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;" class="form-group">
+          <div>
+            <label class="form-label">Budget Cap</label>
+            <input id="editGoalBudget" type="number" class="input" value="${goal.targetBudget || 0}" />
+          </div>
+          <div>
+            <label class="form-label">Current Savings Pool</label>
+            <input id="editGoalSavings" type="number" class="input" value="${goal.savingsBalance || 0}" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Target Date</label>
+          <input id="editGoalDate" type="date" class="input" value="${goal.targetDate || ""}" />
+        </div>
+        <button class="btn btn-primary btn-block" onclick="saveGoalSettings()">Save Changes</button>
+      `);
+    }
+
+    function saveGoalSettings() {
+      const goal = getActiveGoal();
+      const name = document.getElementById("editGoalName").value.trim();
+      if (!name) return showToast("Goal title cannot be empty");
+      goal.name = name;
+      goal.emoji = document.getElementById("editGoalEmoji").value.trim() || "🎯";
+      goal.currency = document.getElementById("editGoalCurrency").value;
+      goal.targetBudget = Number(document.getElementById("editGoalBudget").value || 0);
+      goal.savingsBalance = Number(document.getElementById("editGoalSavings").value || 0);
+      goal.targetDate = document.getElementById("editGoalDate").value;
+      saveState();
+      closeSheet();
+      render();
+      showToast("Goal settings updated");
+    }
+
+    function openCategoryModal() {
+      openSheet(`
+        <div class="sheet-header">
+          <h3 class="sheet-title">Create Custom Category</h3>
+          <button class="link-btn" onclick="closeSheet()">Cancel</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category Name</label>
+          <input id="catNameInput" class="input" placeholder="e.g., Hantaran, Doorgift, Contractors" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Emoji Icon</label>
+          <input id="catEmojiInput" class="input" value="✨" />
+        </div>
+        <button class="btn btn-primary btn-block" onclick="saveNewCategory()">Add Category</button>
+      `);
+    }
+
+    function saveNewCategory() {
+      const name = document.getElementById("catNameInput").value.trim();
+      if (!name) return showToast("Enter a category name");
+      const goal = getActiveGoal();
+      goal.categories.push({
+        id: "cat-" + Date.now(),
+        name,
+        emoji: document.getElementById("catEmojiInput").value.trim() || "📌"
+      });
+      saveState();
+      closeSheet();
+      render();
+      showToast(`Category "${name}" added`);
+    }
+
+    /* Hybrid Add / Edit Item Modal with Multiple Tranche Builder */
+    function openItemModal(editItemId = null) {
+      const goal = getActiveGoal();
+      if (goal.categories.length === 0) {
+        goal.categories.push({ id: "cat-" + Date.now(), name: "General", emoji: "📌" });
+      }
+
+      const existing = editItemId ? goal.items.find(i => i.id === editItemId) : null;
+      const defaultCatId = existing ? existing.categoryId : (selectedCategoryId || goal.categories[0].id);
+      const initialTranches = existing && existing.payments?.length
+        ? existing.payments
+        : [];
+
+      const catOptions = goal.categories.map(c =>
+        `<option value="${c.id}" ${c.id === defaultCatId ? "selected" : ""}>${c.emoji} ${escapeHtml(c.name)}</option>`
+      ).join("");
+
+      openSheet(`
+        <div class="sheet-header">
+          <h3 class="sheet-title">${existing ? "Edit Expense / Vendor" : "Add Expense / Vendor"}</h3>
+          <button class="link-btn" onclick="closeSheet()">Cancel</button>
+        </div>
+
+        <div class="form-group">
+          <div class="form-row-inline">
+            <label class="form-label" style="margin:0;">Category</label>
+            <button type="button" class="link-btn" style="font-size:12px;padding:0;" onclick="quickAddCategoryInsideModal()">+ Quick Category</button>
+          </div>
+          <select id="itemCategorySelect" class="select" style="margin-top:6px;">${catOptions}</select>
+          <div id="quickCatBox" style="display:none;margin-top:8px;gap:6px;" class="form-row-inline">
+            <input id="quickCatEmoji" class="input" style="width:64px;" value="🏷️" />
+            <input id="quickCatName" class="input" placeholder="New category name..." />
+            <button type="button" class="btn btn-secondary btn-sm" onclick="confirmQuickCategory()">Add</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Item / Vendor Name</label>
+          <input id="itemNameInput" class="input" placeholder="e.g., Grand Ballroom Hall A" value="${existing ? escapeAttr(existing.name) : ""}" />
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;" class="form-group">
+          <div>
+            <label class="form-label">Total Contract / Price</label>
+            <input id="itemAmountInput" type="number" step="any" class="input" placeholder="40000" value="${existing ? existing.contractAmount : ""}" oninput="updateTrancheAllocationHint()" />
+          </div>
+          <div>
+            <label class="form-label">Note (Optional)</label>
+            <input id="itemNoteInput" class="input" placeholder="e.g., 50% deposit rule" value="${existing ? escapeAttr(existing.vendorNote || "") : ""}" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="form-row-inline">
+            <label class="form-label" style="margin:0;">Payment Schedule / Tranches (Optional)</label>
+            <button type="button" class="link-btn" style="font-size:12px;padding:0;" onclick="addTrancheRow()">+ Add Tranche</button>
+          </div>
+          <div class="row-sub" style="margin-bottom:8px;">Leave empty to log payments one-by-one later, or split into multiple tranches now.</div>
+
+          <div class="preset-chips">
+            <button type="button" class="chip-btn" onclick="applySplitPreset([10, 40, 50])">10% / 40% / 50%</button>
+            <button type="button" class="chip-btn" onclick="applySplitPreset([30, 70])">30% / 70%</button>
+            <button type="button" class="chip-btn" onclick="applySplitPreset([50, 50])">50% / 50%</button>
+            <button type="button" class="chip-btn" onclick="clearTrancheRows()">Clear</button>
+          </div>
+
+          <div class="tranche-builder-box">
+            <div id="trancheRowsContainer"></div>
+            <div id="trancheAllocationHint" class="row-sub tabular" style="margin-top:6px;"></div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-block" onclick="saveItem('${existing ? existing.id : ""}')">
+          ${existing ? "Save Changes" : "Save Expense"}
+        </button>
+      `);
+
+      if (initialTranches.length > 0) {
+        initialTranches.forEach(t => addTrancheRow(t));
+      } else {
+        updateTrancheAllocationHint();
+      }
+    }
+
+    function quickAddCategoryInsideModal() {
+      const box = document.getElementById("quickCatBox");
+      box.style.display = box.style.display === "none" ? "flex" : "none";
+    }
+
+    function confirmQuickCategory() {
+      const name = document.getElementById("quickCatName").value.trim();
+      if (!name) return;
+      const emoji = document.getElementById("quickCatEmoji").value.trim() || "📌";
+      const goal = getActiveGoal();
+      const newCat = { id: "cat-" + Date.now(), name, emoji };
+      goal.categories.push(newCat);
+      saveState();
+
+      const sel = document.getElementById("itemCategorySelect");
+      const opt = document.createElement("option");
+      opt.value = newCat.id;
+      opt.textContent = `${newCat.emoji} ${newCat.name}`;
+      opt.selected = true;
+      sel.appendChild(opt);
+
+      document.getElementById("quickCatName").value = "";
+      document.getElementById("quickCatBox").style.display = "none";
+      showToast(`Added "${name}"`);
+    }
+
+    function addTrancheRow(data = {}) {
+      const container = document.getElementById("trancheRowsContainer");
+      const idx = container.children.length + 1;
+      const row = document.createElement("div");
+      row.className = "tranche-row";
+      row.dataset.paid = data.status === "paid" ? "1" : "0";
+      row.dataset.paidDate = data.paidDate || "";
+      row.innerHTML = `
+        <input class="input tranche-label-input" placeholder="Tranche ${idx} (e.g. Deposit)" value="${escapeAttr(data.label || `Tranche ${idx}`)}" />
+        <input type="number" step="any" class="input tranche-amt-input" placeholder="Amount" value="${data.amount ?? ""}" oninput="updateTrancheAllocationHint()" />
+        <input type="date" class="input tranche-date-input" value="${data.dueDate || ""}" />
+        <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove();updateTrancheAllocationHint();">✕</button>
+      `;
+      container.appendChild(row);
+      updateTrancheAllocationHint();
+    }
+
+    function clearTrancheRows() {
+      document.getElementById("trancheRowsContainer").innerHTML = "";
+      updateTrancheAllocationHint();
+    }
+
+    function applySplitPreset(percentages) {
+      const total = Number(document.getElementById("itemAmountInput").value || 0);
+      if (total <= 0) {
+        return showToast("Enter contract amount first to auto-split");
+      }
+      clearTrancheRows();
+      percentages.forEach((pct, i) => {
+        const amt = Math.round((total * pct) / 100 * 100) / 100;
+        const label = i === 0 ? `Deposit (${pct}%)` : i === percentages.length - 1 ? `Final Balance (${pct}%)` : `Progress ${i} (${pct}%)`;
+        addTrancheRow({ label, amount: amt, dueDate: getFutureDate((i + 1) * 21) });
+      });
+    }
+
+    function updateTrancheAllocationHint() {
+      const hint = document.getElementById("trancheAllocationHint");
+      if (!hint) return;
+      const goal = getActiveGoal();
+      const contract = Number(document.getElementById("itemAmountInput")?.value || 0);
+      const rows = [...document.querySelectorAll("#trancheRowsContainer .tranche-row")];
+      if (rows.length === 0) {
+        hint.textContent = "Ad-hoc mode: No tranches preset yet — you can log payments anytime.";
+        return;
+      }
+      const allocated = rows.reduce((s, r) => s + Number(r.querySelector(".tranche-amt-input").value || 0), 0);
+      const diff = contract - allocated;
+      hint.textContent = `Scheduled: ${formatMoney(allocated, goal.currency)} • Unallocated: ${formatMoney(diff, goal.currency)}`;
+    }
+
+    function saveItem(existingId) {
+      const goal = getActiveGoal();
+      const name = document.getElementById("itemNameInput").value.trim();
+      const contractAmount = Number(document.getElementById("itemAmountInput").value || 0);
+      const categoryId = document.getElementById("itemCategorySelect").value;
+      const vendorNote = document.getElementById("itemNoteInput").value.trim();
+
+      if (!name) return showToast("Please enter item / vendor name");
+      if (contractAmount <= 0) return showToast("Please enter a valid amount");
+
+      const payments = [...document.querySelectorAll("#trancheRowsContainer .tranche-row")].map((row, i) => {
+        const amt = Number(row.querySelector(".tranche-amt-input").value || 0);
+        const wasPaid = row.dataset.paid === "1";
+        return {
+          id: "p-" + Date.now() + "-" + i,
+          label: row.querySelector(".tranche-label-input").value.trim() || `Tranche ${i + 1}`,
+          amount: amt,
+          dueDate: row.querySelector(".tranche-date-input").value || "",
+          paidDate: wasPaid ? (row.dataset.paidDate || new Date().toISOString().split("T")[0]) : "",
+          status: wasPaid ? "paid" : "due",
+          ref: ""
+        };
+      }).filter(p => p.amount > 0);
+
+      if (existingId) {
+        const idx = goal.items.findIndex(i => i.id === existingId);
+        if (idx !== -1) {
+          goal.items[idx] = {
+            ...goal.items[idx],
+            name,
+            contractAmount,
+            categoryId,
+            vendorNote,
+            payments
+          };
+        }
+      } else {
+        goal.items.unshift({
+          id: "item-" + Date.now(),
+          categoryId,
+          name,
+          vendorNote,
+          contractAmount,
+          payments
+        });
+      }
+
+      saveState();
+      closeSheet();
+      render();
+      showToast(existingId ? "Expense updated" : "Expense saved");
+    }
+
+    /* Single Ad-Hoc Payment Modal inside Item Detail */
+    function openAddPaymentModal(itemId) {
+      const goal = getActiveGoal();
+      const item = goal.items.find(i => i.id === itemId);
+      const remaining = Math.max(0, Number(item.contractAmount || 0) - getItemPaid(item));
+
+      openSheet(`
+        <div class="sheet-header">
+          <h3 class="sheet-title">Log Payment / Tranche</h3>
+          <button class="link-btn" onclick="closeSheet()">Cancel</button>
+        </div>
+        <div class="row-sub tabular" style="margin-bottom:12px;">Remaining balance on ${escapeHtml(item.name)}: <b>${formatMoney(remaining, goal.currency)}</b></div>
+
+        <div class="form-group">
+          <label class="form-label">Label / Tranche Name</label>
+          <input id="payLabelInput" class="input" placeholder="e.g., 1st Installment, Deposit, Final Balance" />
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;" class="form-group">
+          <div>
+            <label class="form-label">Amount</label>
+            <input id="payAmountInput" type="number" step="any" class="input" value="${remaining > 0 ? remaining : ""}" />
+          </div>
+          <div>
+            <label class="form-label">Status</label>
+            <select id="payStatusInput" class="select">
+              <option value="paid">Paid Now</option>
+              <option value="due">Scheduled / Due Later</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;" class="form-group">
+          <div>
+            <label class="form-label">Date (Due or Paid Date)</label>
+            <input id="payDateInput" type="date" class="input" value="${new Date().toISOString().split("T")[0]}" />
+          </div>
+          <div>
+            <label class="form-label">Reference / Note</label>
+            <input id="payRefInput" class="input" placeholder="e.g., DuitNow / Receipt #12" />
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-block" onclick="saveSinglePayment('${itemId}')">Save Payment</button>
+      `);
+    }
+
+    function saveSinglePayment(itemId) {
+      const goal = getActiveGoal();
+      const item = goal.items.find(i => i.id === itemId);
+      if (!item) return;
+
+      const amount = Number(document.getElementById("payAmountInput").value || 0);
+      if (amount <= 0) return showToast("Enter a valid payment amount");
+
+      const status = document.getElementById("payStatusInput").value;
+      const dateVal = document.getElementById("payDateInput").value;
+      const label = document.getElementById("payLabelInput").value.trim() || `Payment #${(item.payments?.length || 0) + 1}`;
+      const ref = document.getElementById("payRefInput").value.trim();
+
+      item.payments = item.payments || [];
+      item.payments.push({
+        id: "p-" + Date.now(),
+        label,
+        amount,
+        dueDate: dateVal,
+        paidDate: status === "paid" ? (dateVal || new Date().toISOString().split("T")[0]) : "",
+        status,
+        ref
+      });
+
+      saveState();
+      closeSheet();
+      render();
+      showToast("Payment logged");
+    }
+
+    /* Export / Import / Demo / Reset */
+    function copySummaryText() {
+      const goal = getActiveGoal();
+      const st = computeGoalStats(goal);
+      const lines = [
+        `${goal.emoji} ${goal.name} — Budget Summary`,
+        `Committed: ${formatMoney(st.totalCommitted, goal.currency)}`,
+        `Paid Out: ${formatMoney(st.totalPaid, goal.currency)} (${st.paidPct}%)`,
+        `Remaining: ${formatMoney(st.remainingBalance, goal.currency)}`,
+        `Savings Pool: ${formatMoney(st.savings, goal.currency)}`
+      ];
+      navigator.clipboard?.writeText(lines.join("\n"));
+      showToast("Summary copied to clipboard");
+    }
+
+    function exportCSV() {
+      const goal = getActiveGoal();
+      const rows = [["Category", "Item / Vendor", "Contract Amount", "Paid Amount", "Remaining", "Status"]];
+      goal.items.forEach(item => {
+        const cat = goal.categories.find(c => c.id === item.categoryId)?.name || "";
+        const paid = getItemPaid(item);
+        const rem = Math.max(0, Number(item.contractAmount || 0) - paid);
+        const st = getItemStatus(item).label;
+        rows.push([cat, item.name, item.contractAmount, paid, rem, st]);
+      });
+      const csv = rows.map(r => r.map(v => `"${String(v).replaceAll('"', '""')}"`).join(",")).join("\n");
+      downloadFile(csv, `${slugify(goal.name)}-ledger.csv`, "text/csv;charset=utf-8;");
+      showToast("CSV exported");
+    }
+
+    function exportJSON() {
+      const json = JSON.stringify(state, null, 2);
+      downloadFile(json, `tranche-backup-${new Date().toISOString().split("T")[0]}.json`, "application/json");
+      showToast("JSON backup downloaded");
+    }
+
+    function triggerImportJSON() {
+      document.getElementById("jsonFileInput").click();
+    }
+
+    function handleImportJSON(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed.goals)) throw new Error("Invalid backup format");
+          state = { ...structuredClone(DEFAULT_STATE), ...parsed };
+          saveState();
+          applyTheme();
+          render();
+          showToast("Backup restored");
+        } catch {
+          showToast("Invalid JSON backup file");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function loadSampleData() {
+      state = structuredClone(DEFAULT_STATE);
+      saveState();
+      applyTheme();
+      render();
+      showToast("Sample data loaded");
+    }
+
+    function resetAllData() {
+      state = {
+        theme: state.theme,
+        activeGoalId: "goal-fresh",
+        goals: [
+          {
+            id: "goal-fresh",
+            name: "My New Goal",
+            emoji: "🎯",
+            currency: "MYR",
+            targetBudget: 0,
+            savingsBalance: 0,
+            targetDate: "",
+            categories: [
+              { id: "cat-1", name: "General", emoji: "📌" }
+            ],
+            items: []
+          }
+        ]
+      };
+      saveState();
+      render();
+      showToast("Cleared all data");
+    }
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function slugify(str) {
+      return String(str).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replaceAll("'", "&#39;");
+    }
+
+    applyTheme();
+    render();
+  </script>
+</body>
+</html>
