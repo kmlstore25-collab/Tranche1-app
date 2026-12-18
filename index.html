@@ -448,6 +448,11 @@
       color: var(--red);
     }
 
+    .btn-danger-solid {
+      background: var(--red);
+      color: #FFFFFF;
+    }
+
     .btn-sm {
       padding: 6px 10px;
       font-size: 12px;
@@ -603,6 +608,19 @@
       margin: 0;
       font-size: 18px;
       font-weight: 700;
+    }
+
+    .confirm-desc {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .confirm-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
     }
 
     .form-group {
@@ -880,6 +898,7 @@
     let currentTab = "overview";
     let selectedCategoryId = null;
     let selectedItemId = null;
+    let pendingConfirmAction = null;
 
     function getFutureDate(daysFromNow) {
       const d = new Date();
@@ -1216,7 +1235,7 @@
           </div>
           <div style="display:flex;gap:6px;">
             <button class="btn btn-secondary btn-sm" onclick="openCategoryModal('${cat.id}')">Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteCategory('${cat.id}')">Delete</button>
+            <button class="btn btn-danger btn-sm" onclick="confirmDeleteCategory('${cat.id}')">Delete</button>
           </div>
         </div>`;
       }).join("");
@@ -1320,27 +1339,62 @@
       render();
     }
 
-    function deleteCategory(catId) {
+    /* Confirmation Sheet Helper */
+    function openConfirmModal({ title, message, confirmText = "Delete", onConfirm }) {
+      pendingConfirmAction = onConfirm;
+      openSheet(`
+        <div class="sheet-header">
+          <h3 class="sheet-title" style="color:var(--red);">${escapeHtml(title)}</h3>
+          <button class="link-btn" onclick="closeSheet()">Cancel</button>
+        </div>
+        <p class="confirm-desc">${escapeHtml(message)}</p>
+        <div class="confirm-actions">
+          <button class="btn btn-secondary" onclick="closeSheet()">Keep It</button>
+          <button class="btn btn-danger-solid" onclick="executeConfirmAction()">${escapeHtml(confirmText)}</button>
+        </div>
+      `);
+    }
+
+    function executeConfirmAction() {
+      const fn = pendingConfirmAction;
+      pendingConfirmAction = null;
+      closeSheet();
+      if (typeof fn === "function") fn();
+    }
+
+    function confirmDeleteCategory(catId) {
       const goal = getActiveGoal();
       if (goal.categories.length <= 1) {
         return showToast("At least one category is required");
       }
+      const cat = goal.categories.find(c => c.id === catId);
+      if (!cat) return;
 
       const remainingCats = goal.categories.filter(c => c.id !== catId);
       const fallbackCat = remainingCats[0];
+      const affectedCount = goal.items.filter(i => i.categoryId === catId).length;
 
-      goal.items.forEach(item => {
-        if (item.categoryId === catId) {
-          item.categoryId = fallbackCat.id;
+      const msg = affectedCount > 0
+        ? `Delete "${cat.name}"? ${affectedCount} linked item(s) will automatically move to "${fallbackCat.name}".`
+        : `Delete "${cat.name}"? This action cannot be undone.`;
+
+      openConfirmModal({
+        title: "Delete Category",
+        message: msg,
+        confirmText: "Delete Category",
+        onConfirm: () => {
+          goal.items.forEach(item => {
+            if (item.categoryId === catId) {
+              item.categoryId = fallbackCat.id;
+            }
+          });
+          goal.categories = remainingCats;
+          if (selectedCategoryId === catId) selectedCategoryId = null;
+          saveState();
+          render();
+          showToast(affectedCount > 0 ? `Deleted & moved to ${fallbackCat.name}` : "Category deleted");
         }
       });
-
-      goal.categories = remainingCats;
-      if (selectedCategoryId === catId) selectedCategoryId = null;
-
-      saveState();
-      render();
-      showToast(`Category deleted (items moved to ${fallbackCat.name})`);
     }
 
     function openItemDetail(itemId) {
@@ -1385,7 +1439,7 @@
               <span class="pill ${isPaid ? "paid" : isOver ? "overdue" : "partial"}">${isPaid ? "Paid" : isOver ? "Overdue" : "Scheduled"}</span>
             </div>
             ${!isPaid ? `<button class="btn btn-success btn-sm" onclick="markPaymentPaid('${item.id}', '${p.id}')">Pay</button>` : ""}
-            <button class="btn btn-danger btn-sm" onclick="deletePayment('${item.id}', '${p.id}')" title="Delete payment">✕</button>
+            <button class="btn btn-danger btn-sm" onclick="confirmDeletePayment('${item.id}', '${p.id}')" title="Delete payment">✕</button>
           </div>
         </div>`;
       }).join("");
@@ -1395,7 +1449,7 @@
           <button class="link-btn" onclick="selectedItemId=null;render();">← Back</button>
           <div style="display:flex;gap:8px;">
             <button class="btn btn-secondary btn-sm" onclick="openItemModal('${item.id}')">Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteItem('${item.id}')">Delete</button>
+            <button class="btn btn-danger btn-sm" onclick="confirmDeleteItem('${item.id}')">Delete</button>
           </div>
         </div>
 
@@ -1454,23 +1508,42 @@
       render();
     }
 
-    function deletePayment(itemId, paymentId) {
+    function confirmDeletePayment(itemId, paymentId) {
+      const goal = getActiveGoal();
+      const item = goal.items.find(i => i.id === itemId);
+      const p = item?.payments?.find(x => x.id === paymentId);
+      if (!item || !p) return;
+
+      openConfirmModal({
+        title: "Delete Payment Tranche",
+        message: `Remove "${p.label}" (${formatMoney(p.amount, goal.currency)}) from ${item.name}?`,
+        confirmText: "Delete Payment",
+        onConfirm: () => {
+          item.payments = item.payments.filter(x => x.id !== paymentId);
+          saveState();
+          render();
+          showToast("Payment removed");
+        }
+      });
+    }
+
+    function confirmDeleteItem(itemId) {
       const goal = getActiveGoal();
       const item = goal.items.find(i => i.id === itemId);
       if (!item) return;
-      item.payments = item.payments.filter(x => x.id !== paymentId);
-      saveState();
-      showToast("Payment removed");
-      render();
-    }
 
-    function deleteItem(itemId) {
-      const goal = getActiveGoal();
-      goal.items = goal.items.filter(i => i.id !== itemId);
-      selectedItemId = null;
-      saveState();
-      showToast("Expense item deleted");
-      render();
+      openConfirmModal({
+        title: "Delete Expense / Vendor",
+        message: `Delete "${item.name}" and all ${item.payments?.length || 0} payment log(s)? This cannot be undone.`,
+        confirmText: "Delete Expense",
+        onConfirm: () => {
+          goal.items = goal.items.filter(i => i.id !== itemId);
+          selectedItemId = null;
+          saveState();
+          render();
+          showToast("Expense item deleted");
+        }
+      });
     }
 
     function renderInsights(goal) {
@@ -1518,7 +1591,7 @@
           <p class="row-sub" style="margin-top:0;margin-bottom:12px;">Test with sample wedding & renovation data or wipe local storage to start fresh.</p>
           <div style="display:flex;gap:10px;">
             <button class="btn btn-secondary" onclick="loadSampleData()">Load Sample Data</button>
-            <button class="btn btn-danger" onclick="resetAllData()">Reset All</button>
+            <button class="btn btn-danger" onclick="confirmResetAllData()">Reset All</button>
           </div>
         </div>
       `;
@@ -1531,6 +1604,7 @@
     }
 
     function closeSheet() {
+      pendingConfirmAction = null;
       document.getElementById("sheetBackdrop").classList.remove("open");
     }
 
@@ -2044,28 +2118,35 @@
       showToast("Sample data loaded");
     }
 
-    function resetAllData() {
-      state = {
-        theme: state.theme,
-        activeGoalId: "goal-fresh",
-        goals: [
-          {
-            id: "goal-fresh",
-            name: "My New Goal",
-            currency: "MYR",
-            targetBudget: 0,
-            savingsBalance: 0,
-            targetDate: "",
-            categories: [
-              { id: "cat-1", name: "General" }
-            ],
-            items: []
-          }
-        ]
-      };
-      saveState();
-      render();
-      showToast("Cleared all data");
+    function confirmResetAllData() {
+      openConfirmModal({
+        title: "Reset All Data",
+        message: "This will wipe all goals, categories, expenses, and payment logs saved in this browser. Export a JSON backup first if you need to keep anything.",
+        confirmText: "Reset Everything",
+        onConfirm: () => {
+          state = {
+            theme: state.theme,
+            activeGoalId: "goal-fresh",
+            goals: [
+              {
+                id: "goal-fresh",
+                name: "My New Goal",
+                currency: "MYR",
+                targetBudget: 0,
+                savingsBalance: 0,
+                targetDate: "",
+                categories: [
+                  { id: "cat-1", name: "General" }
+                ],
+                items: []
+              }
+            ]
+          };
+          saveState();
+          render();
+          showToast("Cleared all data");
+        }
+      });
     }
 
     function downloadFile(content, filename, mime) {
